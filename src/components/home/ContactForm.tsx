@@ -1,36 +1,38 @@
 "use client";
 
-import { useState, FormEvent } from 'react';
-import emailjs from '@emailjs/browser';
-
-const SERVICE_ID = process.env.NEXT_PUBLIC_EMAILJS_SERVICE_ID || '';
-const CONTACT_TEMPLATE_ID = process.env.NEXT_PUBLIC_EMAILJS_CONTACT_TEMPLATE_ID || '';
-const PUBLIC_KEY = process.env.NEXT_PUBLIC_EMAILJS_PUBLIC_KEY || '';
+import { useState, FormEvent, useRef } from 'react';
 
 type Status = 'idle' | 'sending' | 'success' | 'error';
 
 export default function ContactForm() {
   const [status, setStatus] = useState<Status>('idle');
+  const formRef = useRef<HTMLFormElement>(null);
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const form = e.currentTarget;
+    const data = new FormData(form);
+
     setStatus('sending');
 
-    // 環境変数未設定時はデモモード（UI確認用）
-    if (!SERVICE_ID || !CONTACT_TEMPLATE_ID || !PUBLIC_KEY) {
-      await new Promise(resolve => setTimeout(resolve, 800));
-      setStatus('success');
-      form.reset();
-      return;
-    }
-
     try {
-      await emailjs.sendForm(SERVICE_ID, CONTACT_TEMPLATE_ID, form, PUBLIC_KEY);
-      setStatus('success');
-      form.reset();
-    } catch (error) {
-      console.error('ContactForm send error:', error);
+      const res = await fetch('/api/send-contact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          user_name: data.get('user_name'),
+          user_email: data.get('user_email'),
+          message: data.get('message'),
+        }),
+      });
+
+      if (res.ok) {
+        setStatus('success');
+        form.reset();
+      } else {
+        setStatus('error');
+      }
+    } catch {
       setStatus('error');
     }
   };
@@ -59,7 +61,7 @@ export default function ContactForm() {
 
   return (
     <div className="max-w-xl mx-auto bg-white p-8 md:p-10 rounded-2xl shadow-xl border border-gray-100">
-      <form className="space-y-6" onSubmit={handleSubmit}>
+      <form ref={formRef} className="space-y-6" onSubmit={handleSubmit}>
         <div>
           <label htmlFor="user_name" className="block text-sm font-bold text-gray-700 mb-2">
             お名前
@@ -101,11 +103,11 @@ export default function ContactForm() {
 
         {status === 'error' && (
           <p className="text-red-500 text-sm">
-            送信に失敗しました。時間をおいて再度お試しいただくか、
-            <a href="tel:088-625-0015" className="underline">
+            送信に失敗しました。お手数ですが
+            <a href="tel:088-625-0015" className="underline mx-1">
               お電話
             </a>
-            でお問い合わせください。
+            またはメール（tosu0015022@gmail.com）でお問い合わせください。
           </p>
         )}
 
