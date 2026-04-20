@@ -6,9 +6,10 @@ import { ArrowLeft, Truck, Store, Banknote, Wallet, CreditCard } from 'lucide-re
 import { useCart } from '@/context/CartContext';
 import { sendOrderEmail } from '@/lib/email';
 import { STORE_CONFIG } from '@/config/store';
+import { calcShippingFee, calcCodFee } from '@/lib/shipping';
 
 export default function CheckoutPage() {
-  const { cart, clearCart, totalAmount } = useCart();
+  const { cart, clearCart, totalAmount, totalWeightG } = useCart();
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [deliveryMethod, setDeliveryMethod] = useState<'shipping' | 'pickup'>('shipping');
@@ -45,13 +46,9 @@ export default function CheckoutPage() {
   }
 
   const subtotal = totalAmount;
-  const shipping =
-    deliveryMethod === 'pickup'
-      ? 0
-      : subtotal >= STORE_CONFIG.shipping.freeThreshold
-      ? 0
-      : STORE_CONFIG.shipping.fee;
-  const codFee = paymentMethod === 'cod' ? STORE_CONFIG.cod.fee : 0;
+  const shipping = deliveryMethod === 'pickup' ? 0 : calcShippingFee(totalWeightG);
+  // COD fee is based on the subtotal + shipping (the amount collected at delivery)
+  const codFee = paymentMethod === 'cod' ? calcCodFee(subtotal + shipping) : 0;
   const total = subtotal + shipping + codFee;
 
   const handleChange = (key: keyof typeof formData) => (
@@ -140,13 +137,11 @@ export default function CheckoutPage() {
                         {shipping === 0 ? '無料' : `¥${shipping.toLocaleString()}`}
                       </span>
                     </div>
-                    {subtotal > 0 &&
-                      subtotal < STORE_CONFIG.shipping.freeThreshold &&
-                      deliveryMethod === 'shipping' && (
-                        <p className="text-xs text-accent pt-1">
-                          ※ あと¥{(STORE_CONFIG.shipping.freeThreshold - subtotal).toLocaleString()}で送料無料
-                        </p>
-                      )}
+                    {deliveryMethod === 'shipping' && (
+                      <p className="text-xs text-gray-400 pt-1">
+                        ※ 重量により送料が変動します（ゆうパック基準）
+                      </p>
+                    )}
                   </div>
                 </div>
 

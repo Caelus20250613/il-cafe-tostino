@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { products } from '@/data/products';
 import { useCart } from '@/context/CartContext';
 import { RoastLevel } from '@/types';
-import { STORE_CONFIG } from '@/config/store';
+import { calcShippingFee } from '@/lib/shipping';
 
 const ROAST_FILTERS: { label: string; value: RoastLevel | 'all' }[] = [
   { label: 'すべて', value: 'all' },
@@ -24,12 +24,12 @@ const ROAST_DOT_COLOR: Record<RoastLevel, string> = {
 };
 
 export default function OnlineStore() {
-  const { cart, addToCart, removeFromCart, updateQuantity, totalAmount } = useCart();
+  const { cart, addToCart, removeFromCart, updateQuantity, totalAmount, totalWeightG } = useCart();
   const [activeFilter, setActiveFilter] = useState<RoastLevel | 'all'>('all');
   const [selectedGrams, setSelectedGrams] = useState<Record<number, number>>({});
 
   const subtotal = totalAmount;
-  const shipping = subtotal >= STORE_CONFIG.shipping.freeThreshold ? 0 : STORE_CONFIG.shipping.fee;
+  const shipping = cart.length === 0 ? 0 : calcShippingFee(totalWeightG);
   const total = subtotal + shipping;
 
   const filteredProducts =
@@ -243,16 +243,11 @@ export default function OnlineStore() {
                         <span className="font-bold">¥{subtotal.toLocaleString()}</span>
                       </div>
                       <div className="flex justify-between mb-2">
-                        <span>送料</span>
+                        <span>送料（目安）</span>
                         <span className="font-bold">
-                          {shipping === 0 ? '無料' : `¥${shipping.toLocaleString()}`}
+                          {cart.length === 0 ? '—' : `¥${shipping.toLocaleString()}`}
                         </span>
                       </div>
-                      {subtotal > 0 && subtotal < 5000 && (
-                        <p className="text-xs text-accent mt-1">
-                          あと¥{(STORE_CONFIG.shipping.freeThreshold - subtotal).toLocaleString()}で送料無料
-                        </p>
-                      )}
                       <div className="border-t border-gray-200 pt-3 mt-3 flex justify-between">
                         <span className="font-bold">合計</span>
                         <span className="text-xl font-bold text-secondary">
