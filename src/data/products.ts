@@ -1,12 +1,11 @@
 import { Product } from '@/types';
 
-// 100g価格から200g・300gを計算するヘルパー
-// 200g: ×1.9（約5%割引）、300g: ×2.8（約7%割引）、10円単位で丸め
+// 100g単価から200g・300gを計算するヘルパー（割引なし）
 function gramOptions(price100g: number) {
   return [
     { grams: 100, price: price100g },
-    { grams: 200, price: Math.round((price100g * 1.9) / 10) * 10 },
-    { grams: 300, price: Math.round((price100g * 2.8) / 10) * 10 },
+    { grams: 200, price: price100g * 2 },
+    { grams: 300, price: price100g * 3 },
   ];
 }
 
