@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { ArrowLeft, Truck, Store, Banknote, Wallet, CreditCard } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
 import { sendOrderEmail } from '@/lib/email';
+import { STORE_CONFIG } from '@/config/store';
 
 export default function CheckoutPage() {
   const { cart, clearCart, totalAmount } = useCart();
@@ -44,8 +45,14 @@ export default function CheckoutPage() {
   }
 
   const subtotal = totalAmount;
-  const shipping = deliveryMethod === 'pickup' ? 0 : subtotal > 5000 ? 0 : 500;
-  const total = subtotal + shipping;
+  const shipping =
+    deliveryMethod === 'pickup'
+      ? 0
+      : subtotal >= STORE_CONFIG.shipping.freeThreshold
+      ? 0
+      : STORE_CONFIG.shipping.fee;
+  const codFee = paymentMethod === 'cod' ? STORE_CONFIG.cod.fee : 0;
+  const total = subtotal + shipping + codFee;
 
   const handleChange = (key: keyof typeof formData) => (
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
@@ -133,11 +140,13 @@ export default function CheckoutPage() {
                         {shipping === 0 ? '無料' : `¥${shipping.toLocaleString()}`}
                       </span>
                     </div>
-                    {subtotal > 0 && subtotal < 5000 && deliveryMethod === 'shipping' && (
-                      <p className="text-xs text-accent pt-1">
-                        ※ あと¥{(5000 - subtotal).toLocaleString()}で送料無料
-                      </p>
-                    )}
+                    {subtotal > 0 &&
+                      subtotal < STORE_CONFIG.shipping.freeThreshold &&
+                      deliveryMethod === 'shipping' && (
+                        <p className="text-xs text-accent pt-1">
+                          ※ あと¥{(STORE_CONFIG.shipping.freeThreshold - subtotal).toLocaleString()}で送料無料
+                        </p>
+                      )}
                   </div>
                 </div>
 
@@ -372,6 +381,12 @@ export default function CheckoutPage() {
                       <span>送料</span>
                       <span>{shipping === 0 ? '無料' : `¥${shipping.toLocaleString()}`}</span>
                     </div>
+                    {paymentMethod === 'cod' && (
+                      <div className="flex justify-between">
+                        <span>代引き手数料</span>
+                        <span>{codFee === 0 ? '無料' : `¥${codFee.toLocaleString()}`}</span>
+                      </div>
+                    )}
                   </div>
                   <div className="flex justify-between items-center">
                     <span className="font-bold">合計</span>
@@ -379,7 +394,7 @@ export default function CheckoutPage() {
                       <span className="text-3xl font-bold text-secondary">
                         ¥{total.toLocaleString()}
                       </span>
-                      <p className="text-[10px] text-gray-400 mt-1">（税込）</p>
+                      <p className="text-[10px] text-gray-400 mt-1">（税込・全費用込）</p>
                     </div>
                   </div>
                 </div>
@@ -436,16 +451,16 @@ export default function CheckoutPage() {
                         振込確認後、商品を発送いたします。
                       </p>
                       <div className="bg-gray-50 p-4 rounded border border-gray-200 font-mono text-xs space-y-1">
-                        <p>銀行名：徳島大正銀行</p>
-                        <p>支店名：昭和町支店</p>
-                        <p>口座種別：普通</p>
-                        <p>口座番号：1234567</p>
-                        <p>口座名義：トスティーノ　ミタニ　アキヒロ</p>
+                        <p>銀行名：{STORE_CONFIG.bank.bankName}</p>
+                        <p>支店名：{STORE_CONFIG.bank.branchName}</p>
+                        <p>口座種別：{STORE_CONFIG.bank.accountType}</p>
+                        <p>口座番号：{STORE_CONFIG.bank.accountNumber}</p>
+                        <p>口座名義：{STORE_CONFIG.bank.accountHolder}</p>
                       </div>
                       <p className="text-xs text-gray-500">
                         ※振込手数料はお客様負担です。
                         <br />
-                        ※ご注文から7日以内の振込をお願いいたします。
+                        ※ご注文から{STORE_CONFIG.bank.transferDeadlineDays}日以内の振込をお願いいたします。
                       </p>
                     </div>
                   </>

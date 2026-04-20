@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { products } from '@/data/products';
 import { useCart } from '@/context/CartContext';
 import { RoastLevel } from '@/types';
+import { STORE_CONFIG } from '@/config/store';
 
 const ROAST_FILTERS: { label: string; value: RoastLevel | 'all' }[] = [
   { label: 'すべて', value: 'all' },
@@ -28,7 +29,7 @@ export default function OnlineStore() {
   const [selectedGrams, setSelectedGrams] = useState<Record<number, number>>({});
 
   const subtotal = totalAmount;
-  const shipping = subtotal > 5000 ? 0 : 500;
+  const shipping = subtotal >= STORE_CONFIG.shipping.freeThreshold ? 0 : STORE_CONFIG.shipping.fee;
   const total = subtotal + shipping;
 
   const filteredProducts =
@@ -249,7 +250,7 @@ export default function OnlineStore() {
                       </div>
                       {subtotal > 0 && subtotal < 5000 && (
                         <p className="text-xs text-accent mt-1">
-                          あと¥{(5000 - subtotal).toLocaleString()}で送料無料
+                          あと¥{(STORE_CONFIG.shipping.freeThreshold - subtotal).toLocaleString()}で送料無料
                         </p>
                       )}
                       <div className="border-t border-gray-200 pt-3 mt-3 flex justify-between">

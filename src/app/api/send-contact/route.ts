@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import nodemailer from 'nodemailer';
+import { STORE_CONFIG } from '@/config/store';
 
-const STORE_EMAIL = 'tosu0015022@gmail.com';
+const { store } = STORE_CONFIG;
 
 function createTransporter() {
   return nodemailer.createTransport({
@@ -33,7 +34,7 @@ export async function POST(req: NextRequest) {
     // 店舗への通知
     await transporter.sendMail({
       from: `"TOSTINO お問い合わせ" <${process.env.GMAIL_USER}>`,
-      to: STORE_EMAIL,
+      to: store.email,
       subject: `【お問い合わせ】${body.user_name} 様`,
       text: `
 お名前：${body.user_name}
@@ -47,9 +48,9 @@ ${body.message}
 
     // 顧客への自動返信
     await transporter.sendMail({
-      from: `"イルカフェ・トスティーノ" <${process.env.GMAIL_USER}>`,
+      from: `"${store.name}" <${process.env.GMAIL_USER}>`,
       to: body.user_email,
-      subject: '【イルカフェ・トスティーノ】お問い合わせを受け付けました',
+      subject: `【${store.name}】お問い合わせを受け付けました`,
       text: `
 ${body.user_name} 様
 
@@ -60,10 +61,10 @@ ${body.user_name} 様
 ${body.message}
 
 ─────────────────────────
-イルカフェ・トスティーノ
-〒770-0944 徳島県徳島市南昭和町1丁目23 三谷第一ビル1F
-TEL: 088-625-0015（10:00〜17:00 月〜土）
-MAIL: tosu0015022@gmail.com
+${store.name}
+〒${store.postalCode} ${store.address}
+TEL: ${store.phone}（${store.hours}）
+MAIL: ${store.email}
 ─────────────────────────
 `.trim(),
     });
