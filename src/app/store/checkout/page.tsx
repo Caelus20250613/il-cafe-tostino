@@ -12,6 +12,7 @@ export default function CheckoutPage() {
   const { cart, clearCart, totalAmount, totalWeightG } = useCart();
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [isConfirmOpen, setIsConfirmOpen] = useState(false);
   const [deliveryMethod, setDeliveryMethod] = useState<'shipping' | 'pickup'>('shipping');
   const [paymentMethod, setPaymentMethod] = useState<'bank_transfer' | 'cod' | 'credit_card'>(
     'bank_transfer'
@@ -55,7 +56,8 @@ export default function CheckoutPage() {
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
   ) => setFormData(prev => ({ ...prev, [key]: e.target.value }));
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  // バリデーション通過後に確認ダイアログを開く
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const isValid =
       deliveryMethod === 'pickup'
@@ -67,6 +69,11 @@ export default function CheckoutPage() {
       return;
     }
 
+    setIsConfirmOpen(true);
+  };
+
+  // 確認ダイアログで「確定」を押したとき送信
+  const handleConfirm = async () => {
     setIsLoading(true);
 
     const fullAddress =
@@ -83,11 +90,126 @@ export default function CheckoutPage() {
     });
 
     setIsLoading(false);
+    setIsConfirmOpen(false);
     setIsSubmitted(true);
     clearCart();
   };
 
   return (
+    <>
+    {/* ── 注文内容確認ダイアログ ── */}
+    {isConfirmOpen && (
+      <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+        {/* オーバーレイ */}
+        <div
+          className="absolute inset-0 bg-black/50"
+          onClick={() => !isLoading && setIsConfirmOpen(false)}
+        />
+
+        {/* モーダル本体 */}
+        <div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
+          <div className="p-6 border-b border-gray-100">
+            <h2 className="font-heading text-2xl text-secondary font-bold">注文内容の確認</h2>
+            <p className="text-sm text-text-muted mt-1">内容をご確認のうえ、確定してください。</p>
+          </div>
+
+          <div className="p-6 space-y-6">
+            {/* お客様情報 */}
+            <div>
+              <h3 className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-3">お客様情報</h3>
+              <div className="bg-gray-50 rounded-lg p-4 text-sm space-y-2">
+                <div className="flex justify-between">
+                  <span className="text-gray-500">お名前</span>
+                  <span className="font-bold">{formData.name}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-gray-500">メール</span>
+                  <span className="font-bold break-all text-right ml-4">{formData.email}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-gray-500">電話番号</span>
+                  <span className="font-bold">{formData.phone}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-gray-500">お届け先</span>
+                  <span className="font-bold text-right ml-4">
+                    {deliveryMethod === 'pickup'
+                      ? '店頭受け取り'
+                      : `〒${formData.postalCode} ${formData.address}`}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-gray-500">お支払い</span>
+                  <span className="font-bold">
+                    {paymentMethod === 'bank_transfer' ? '銀行振り込み' : '代金引換'}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* ご注文内容 */}
+            <div>
+              <h3 className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-3">ご注文内容</h3>
+              <div className="space-y-2">
+                {cart.map(item => (
+                  <div key={item.cartId} className="flex justify-between items-center text-sm">
+                    <div>
+                      <span className="font-bold text-secondary">{item.name}</span>
+                      <span className="text-gray-400 ml-2">{item.grams}g × {item.quantity}個</span>
+                    </div>
+                    <span className="font-bold">¥{(item.price * item.quantity).toLocaleString()}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* 金額内訳 */}
+            <div className="bg-gray-50 rounded-lg p-4 text-sm space-y-2">
+              <div className="flex justify-between">
+                <span>小計</span>
+                <span>¥{subtotal.toLocaleString()}</span>
+              </div>
+              <div className="flex justify-between">
+                <span>送料</span>
+                <span>{shipping === 0 ? '無料' : `¥${shipping.toLocaleString()}`}</span>
+              </div>
+              {paymentMethod === 'cod' && (
+                <div className="flex justify-between">
+                  <span>代引き手数料</span>
+                  <span>¥{codFee.toLocaleString()}</span>
+                </div>
+              )}
+              <div className="border-t border-gray-200 pt-2 mt-2 flex justify-between items-center">
+                <span className="font-bold text-base">合計</span>
+                <span className="text-2xl font-bold text-secondary">¥{total.toLocaleString()}</span>
+              </div>
+              <p className="text-[10px] text-gray-400 text-right">（税込・全費用込）</p>
+            </div>
+          </div>
+
+          {/* ボタンエリア */}
+          <div className="p-6 border-t border-gray-100 flex gap-3">
+            <button
+              type="button"
+              onClick={() => setIsConfirmOpen(false)}
+              disabled={isLoading}
+              className="flex-1 px-4 py-3 border-2 border-gray-200 text-gray-600 rounded-lg font-bold text-sm hover:bg-gray-50 transition disabled:opacity-50"
+            >
+              戻って修正する
+            </button>
+            <button
+              type="button"
+              onClick={handleConfirm}
+              disabled={isLoading}
+              className="flex-1 px-4 py-3 bg-primary text-white rounded-lg font-bold text-sm hover:bg-primary-dark transition disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {isLoading ? '送信中...' : '注文を確定する'}
+            </button>
+          </div>
+        </div>
+      </div>
+    )}
+
     <main className="min-h-[calc(100vh-200px)] bg-background-alt py-16 px-4">
       <div className="max-w-4xl mx-auto">
         {!isSubmitted ? (
@@ -485,5 +607,6 @@ export default function CheckoutPage() {
         )}
       </div>
     </main>
+    </>
   );
 }
