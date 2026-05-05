@@ -37,3 +37,7 @@ yarn-error.log*
 .idea
 *.swp
 *.swo
+
+# Local TypeScript / editor files
+tsconfig.tsbuildinfo
+*.code-workspace
