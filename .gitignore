@@ -41,3 +41,6 @@ yarn-error.log*
 # Local TypeScript / editor files
 tsconfig.tsbuildinfo
 *.code-workspace
+
+# Internal project docs (not for public repo)
+docs/superpowers/
